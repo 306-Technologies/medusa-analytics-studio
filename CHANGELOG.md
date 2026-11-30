@@ -6,6 +6,17 @@ the version follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A small "Built by 306 Technologies" line under the dashboard. Turn it off
+  with the `analytics-workspace` option `hideCredit: true`.
+
+### Security
+
+- SQL mode stops a result once it passes 10 MB and returns "result too
+  large". Rows were capped at 5,000 but not by size, so one query returning
+  very wide rows could run the Medusa process out of memory.
+
 ## [0.2.3] - 2026-11-29
 
 ### Fixed

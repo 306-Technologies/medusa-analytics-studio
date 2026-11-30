@@ -14,6 +14,11 @@ import { ROLE_STATEMENT_TIMEOUT } from "./reporting-role"
 
 export const ROW_LIMIT = 5_000
 
+/** Rows are held in memory twice (parsed, then as JSON), so cap the size too, not just the count. */
+export const BYTE_LIMIT = 10 * 1024 * 1024
+
+const BATCH_ROWS = 200
+
 export type SqlRun = Omit<SqlResultResponse, "cached">
 
 const OID = {
@@ -141,6 +146,9 @@ export const sqlErrorCode = (error: unknown): string | undefined =>
 const INFRASTRUCTURE = /^(08|53|57P|58|XX)/
 
 export const toMedusaError = (error: unknown): SqlQueryError => {
+  if (error instanceof SqlQueryError) {
+    return error
+  }
   const pg = pgError(error)
   if (!pg || INFRASTRUCTURE.test(pg.code)) {
     return new SqlQueryError(
@@ -175,7 +183,7 @@ export const toMedusaError = (error: unknown): SqlQueryError => {
   )
 }
 
-const readRows = (
+const readBatch = (
   cursor: Cursor<unknown[]>,
   count: number
 ): Promise<{ rows: unknown[][]; result: QueryResult }> =>
@@ -184,6 +192,64 @@ const readRows = (
       error ? reject(error) : resolve({ rows, result })
     )
   })
+
+/** Rough size of a parsed value, close enough to stop a result before it fills memory. */
+export const valueBytes = (value: unknown): number => {
+  if (value === null || value === undefined) {
+    return 4
+  }
+  if (typeof value === "string") {
+    return Buffer.byteLength(value)
+  }
+  if (Buffer.isBuffer(value)) {
+    return value.length
+  }
+  if (Array.isArray(value)) {
+    return value.reduce<number>((sum, item) => sum + valueBytes(item), 2)
+  }
+  if (value instanceof Date) {
+    return 24
+  }
+  if (typeof value === "object") {
+    return Object.entries(value).reduce<number>(
+      (sum, [key, item]) => sum + Buffer.byteLength(key) + valueBytes(item),
+      2
+    )
+  }
+  return String(value).length
+}
+
+export const resultTooLarge = (): SqlQueryError =>
+  new SqlQueryError(
+    MedusaError.Types.INVALID_DATA,
+    `The result is larger than ${BYTE_LIMIT / 1024 / 1024} MB. Select fewer rows or columns, or shorten long text with left(column, n).`,
+    undefined
+  )
+
+/** Reads up to count rows in small batches and stops once they pass BYTE_LIMIT. */
+export const readRows = async (
+  cursor: Cursor<unknown[]>,
+  count: number
+): Promise<{ rows: unknown[][]; result: QueryResult }> => {
+  const rows: unknown[][] = []
+  let bytes = 0
+  for (;;) {
+    const batch = await readBatch(
+      cursor,
+      Math.min(BATCH_ROWS, count - rows.length)
+    )
+    for (const row of batch.rows) {
+      bytes += valueBytes(row)
+      if (bytes > BYTE_LIMIT) {
+        throw resultTooLarge()
+      }
+      rows.push(row)
+    }
+    if (batch.rows.length === 0 || rows.length >= count) {
+      return { rows, result: batch.result }
+    }
+  }
+}
 
 const typeNames = new Map<number, string>()
 

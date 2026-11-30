@@ -18,8 +18,14 @@ export const GET = async (
   const service: AnalyticsWorkspaceService = req.scope.resolve(
     ANALYTICS_WORKSPACE_MODULE
   )
+  const hideCredit = await service.hidesCredit()
   if (await service.isReadOnly()) {
-    res.status(200).json({ reports: [], dashboard: null, read_only: true })
+    res.status(200).json({
+      reports: [],
+      dashboard: null,
+      read_only: true,
+      hide_credit: hideCredit,
+    })
     return
   }
 
@@ -35,5 +41,6 @@ export const GET = async (
     reports: reports.map(toSavedReport),
     dashboard: toSavedWidgets(dashboard),
     read_only: false,
+    hide_credit: hideCredit,
   })
 }

@@ -56,6 +56,7 @@ export const DEFAULT_DASHBOARD: DashboardWidget[] = [
 type State = {
   mode: Mode
   readOnly: boolean
+  hideCredit: boolean
   reports: ReportDefinition[]
   dashboard: DashboardWidget[]
 }
@@ -63,6 +64,7 @@ type State = {
 let state: State = {
   mode: "loading",
   readOnly: false,
+  hideCredit: true,
   reports: [],
   dashboard: DEFAULT_DASHBOARD,
 }
@@ -176,13 +178,16 @@ let loading: Promise<void> | null = null
 const load = (): Promise<void> => {
   loading ??= (async () => {
     let readOnly = false
+    let hideCredit = false
     try {
       const workspace = await analyticsApi.workspace()
       readOnly = workspace.read_only
+      hideCredit = workspace.hide_credit
       if (!readOnly) {
         setState({
           mode: "server",
           readOnly,
+          hideCredit,
           reports: workspace.reports.map(toDefinition),
           dashboard: workspace.dashboard ?? DEFAULT_DASHBOARD,
         })
@@ -195,6 +200,7 @@ const load = (): Promise<void> => {
     setState({
       mode: "browser",
       readOnly,
+      hideCredit,
       reports: readBrowser(REPORTS_KEY, toReport) ?? [],
       dashboard: readBrowser(DASHBOARD_KEY, toWidget) ?? DEFAULT_DASHBOARD,
     })
@@ -219,6 +225,12 @@ export const useWorkspaceReady = (): boolean =>
 export const useWorkspaceMode = (): Mode => useWorkspace().mode
 
 export const useWorkspaceReadOnly = (): boolean => useWorkspace().readOnly
+
+/** Stays hidden while loading so it never flashes for a host that turned it off. */
+export const useShowCredit = (): boolean => {
+  const { mode, hideCredit } = useWorkspace()
+  return mode !== "loading" && !hideCredit
+}
 
 export const useCustomReports = (): ReportDefinition[] => useWorkspace().reports
 

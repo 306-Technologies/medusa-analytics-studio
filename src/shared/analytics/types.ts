@@ -121,6 +121,7 @@ export type WorkspaceResponse = {
   reports: SavedReport[]
   dashboard: SavedWidget[] | null
   read_only: boolean
+  hide_credit: boolean
 }
 
 export type SaveReportBody = Omit<SavedReport, "id"> & { id?: string }

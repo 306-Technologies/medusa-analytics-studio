@@ -10,6 +10,8 @@ export type AnalyticsDashboardRecord = InferTypeOf<typeof AnalyticsDashboard>
 export type AnalyticsWorkspaceOptions = {
   /** The host refuses writes, so the admin keeps reports in the browser. */
   readOnly?: boolean
+  /** Hides the small "Built by 306 Technologies" line under the dashboard. */
+  hideCredit?: boolean
 }
 
 export const resolveWorkspaceReadOnly = (
@@ -25,19 +27,38 @@ export const resolveWorkspaceReadOnly = (
   return readOnly
 }
 
+export const resolveWorkspaceHideCredit = (
+  options: AnalyticsWorkspaceOptions | null | undefined
+): boolean => {
+  const hideCredit = options?.hideCredit ?? false
+  if (typeof hideCredit !== "boolean") {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "analyticsWorkspace: hideCredit must be true or false"
+    )
+  }
+  return hideCredit
+}
+
 class AnalyticsWorkspaceService extends MedusaService({
   AnalyticsReport,
   AnalyticsDashboard,
 }) {
   protected readonly readOnly_: boolean
+  protected readonly hideCredit_: boolean
 
   constructor(container: object, options?: AnalyticsWorkspaceOptions) {
     super(container)
     this.readOnly_ = resolveWorkspaceReadOnly(options)
+    this.hideCredit_ = resolveWorkspaceHideCredit(options)
   }
 
   async isReadOnly(): Promise<boolean> {
     return this.readOnly_
+  }
+
+  async hidesCredit(): Promise<boolean> {
+    return this.hideCredit_
   }
 
   async findUserReport(
