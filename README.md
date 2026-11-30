@@ -213,9 +213,10 @@ Changing it later is safe:
 
 ### `analytics-workspace`
 
-| Option     | Default | Description                                                                                                          |
-| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| `readOnly` | `false` | The host refuses writes (for example a public demo): the admin keeps saved reports and the dashboard in the browser. |
+| Option       | Default | Description                                                                                                          |
+| ------------ | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `readOnly`   | `false` | The host refuses writes (for example a public demo): the admin keeps saved reports and the dashboard in the browser. |
+| `hideCredit` | `false` | Hides the small "Built by 306 Technologies" line under the dashboard.                                                |
 
 ### `analytics-sql`
 
@@ -345,7 +346,7 @@ Reports cannot write to your database. Each layer holds on its own:
 3. The reader runs only a single `SELECT` or `WITH` statement with no write keywords, and refuses functions that could change the session, take locks or reach outside the database.
 4. Every report connection is opened with `default_transaction_read_only = on`, and one whose setting cannot be confirmed is discarded.
 
-SQL mode runs as a role that can read only the listed views, inside a read-only transaction with a statement timeout and a row cap. It turns itself off if the role can read anything else, or create objects on the primary.
+SQL mode runs as a role that can read only the listed views, inside a read-only transaction with a statement timeout, a 5,000-row cap and a 10 MB result cap. It turns itself off if the role can read anything else, or create objects on the primary.
 
 The plugin does not refuse writes for a public demo by itself. Pair `readOnly` with your own write guard.
 

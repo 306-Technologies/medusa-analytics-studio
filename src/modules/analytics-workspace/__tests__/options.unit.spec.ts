@@ -1,4 +1,7 @@
-import { resolveWorkspaceReadOnly } from "../service"
+import {
+  resolveWorkspaceHideCredit,
+  resolveWorkspaceReadOnly,
+} from "../service"
 
 describe("resolveWorkspaceReadOnly", () => {
   it("is off when the option is left out", () => {
@@ -15,5 +18,18 @@ describe("resolveWorkspaceReadOnly", () => {
   it("refuses anything else", () => {
     const options = JSON.parse('{"readOnly":"true"}')
     expect(() => resolveWorkspaceReadOnly(options)).toThrow(/readOnly/)
+  })
+})
+
+describe("resolveWorkspaceHideCredit", () => {
+  it("shows the credit when the option is left out", () => {
+    expect(resolveWorkspaceHideCredit(undefined)).toBe(false)
+    expect(resolveWorkspaceHideCredit({})).toBe(false)
+  })
+
+  it("keeps a boolean and refuses anything else", () => {
+    expect(resolveWorkspaceHideCredit({ hideCredit: true })).toBe(true)
+    const options = JSON.parse('{"hideCredit":"yes"}')
+    expect(() => resolveWorkspaceHideCredit(options)).toThrow(/hideCredit/)
   })
 })

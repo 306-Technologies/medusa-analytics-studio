@@ -6,6 +6,7 @@ import { useState } from "react"
 import type { Comparison } from "../../../shared/analytics/query-language"
 import { AnalyticsStudioIcon } from "../../components/analytics-studio-icon"
 import { AddWidgetDrawer } from "../../features/analytics/components/add-widget-drawer"
+import { Credit } from "../../features/analytics/components/credit"
 import {
   DashboardWidget,
   DashboardWidgetSkeleton,
@@ -143,6 +144,8 @@ const AnalyticsDashboardPage = () => {
           ))}
         </div>
       )}
+
+      <Credit />
 
       <AddWidgetDrawer open={adding} onOpenChange={setAdding} />
     </div>

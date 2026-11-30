@@ -1,6 +1,15 @@
 import { MedusaError } from "@medusajs/framework/utils"
 
-import { sqlErrorCode, toJson, toMedusaError } from "../run-query"
+import type Cursor from "pg-cursor"
+
+import {
+  readRows,
+  sqlErrorCode,
+  SqlQueryError,
+  toJson,
+  toMedusaError,
+  valueBytes,
+} from "../run-query"
 
 const pgError = (code: string, message: string, position?: string) =>
   Object.assign(new Error(message), { code, ...(position ? { position } : {}) })
@@ -76,5 +85,62 @@ describe("sqlErrorCode", () => {
     expect(
       sqlErrorCode(Object.assign(new Error("x"), { code: "ECONNREFUSED" }))
     ).toBeUndefined()
+  })
+})
+
+const fakeCursor = (all: unknown[][]) => {
+  let at = 0
+  const reads: number[] = []
+  const cursor = {
+    read: (
+      count: number,
+      done: (
+        error: Error | undefined,
+        rows: unknown[][],
+        result: object
+      ) => void
+    ) => {
+      reads.push(count)
+      const rows = all.slice(at, at + count)
+      at += rows.length
+      done(undefined, rows, { fields: [] })
+    },
+  }
+  return { cursor: cursor as unknown as Cursor<unknown[]>, reads }
+}
+
+describe("valueBytes", () => {
+  it("counts text in UTF-8 bytes and nests", () => {
+    expect(valueBytes("é")).toBe(2)
+    expect(valueBytes(["ab", "cd"])).toBe(6)
+    expect(valueBytes({ k: "vv" })).toBe(5)
+    expect(valueBytes(Buffer.alloc(10))).toBe(10)
+  })
+})
+
+describe("readRows", () => {
+  it("reads in batches up to the row count", async () => {
+    const rows = Array.from({ length: 450 }, (_, i) => [i])
+    const { cursor, reads } = fakeCursor(rows)
+    const out = await readRows(cursor, 301)
+    expect(out.rows).toHaveLength(301)
+    expect(reads).toEqual([200, 101])
+  })
+
+  it("stops when the cursor runs out", async () => {
+    const { cursor } = fakeCursor([[1], [2]])
+    expect((await readRows(cursor, 5001)).rows).toEqual([[1], [2]])
+  })
+
+  it("refuses a result over the byte limit", async () => {
+    const big = "x".repeat(1024 * 1024)
+    const { cursor, reads } = fakeCursor(
+      Array.from({ length: 1000 }, () => [big])
+    )
+    const error = await readRows(cursor, 5001).catch((e) => e)
+    expect(error).toBeInstanceOf(SqlQueryError)
+    expect(error.message).toMatch(/larger than 10 MB/)
+    expect(reads).toHaveLength(1)
+    expect(toMedusaError(error)).toBe(error)
   })
 })
