@@ -6,6 +6,8 @@ the version follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-11-29
+
 ### Added
 
 - A small "Built by 306 Technologies" line under the dashboard. Turn it off
@@ -107,7 +109,8 @@ First release.
 - A failed reporting-role setup logs only the Postgres error code, never the
   statement that carries the SCRAM verifier.
 
-[Unreleased]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.0...v0.2.1
