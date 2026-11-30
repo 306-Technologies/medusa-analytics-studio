@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@306technologies/medusa-analytics-studio"><img src="https://img.shields.io/npm/v/@306technologies/medusa-analytics-studio?color=18181B" alt="npm version"></a>
-  <a href="https://docs.medusajs.com"><img src="https://img.shields.io/badge/Medusa-v2.19-18181B" alt="Medusa v2.19"></a>
+  <a href="https://docs.medusajs.com"><img src="https://img.shields.io/badge/Medusa-v2.19%2B-18181B" alt="Medusa v2.19+"></a>
   <a href="https://github.com/306-Technologies/medusa-analytics-studio/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-18181B" alt="MIT license"></a>
 </p>
 
@@ -91,7 +91,7 @@
 
 ## Requirements
 
-- Medusa `2.19.0`. All `@medusajs/*` packages must be on the same version as the plugin's peer dependencies.
+- Medusa `2.19.0` or later (any 2.x from 2.19). Keep all `@medusajs/*` packages in your project on the same version.
 - PostgreSQL (tested with 16).
 - Redis recommended in production (`REDIS_URL`): report caching, queued events and one-instance-at-a-time jobs.
 

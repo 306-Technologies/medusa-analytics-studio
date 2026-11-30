@@ -6,6 +6,14 @@ the version follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Installs on any Medusa 2.x from 2.19.0. Peer dependencies were pinned to
+  exact versions (`@medusajs/*` 2.19.0, `@medusajs/ui` 4.2.1), so npm failed
+  with `ERESOLVE` on newer Medusa versions. They are now ranges (`^2.19.0`,
+  `^4.2.1`, and `^` for `react-router-dom` and `@tanstack/react-query`).
+- Supports React 19, which the Medusa admin uses from 2.23.
+
 ## [0.2.2] - 2026-11-25
 
 ### Changed
