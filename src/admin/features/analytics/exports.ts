@@ -16,6 +16,9 @@ import { useWorkspaceMode, useWorkspaceReadOnly } from "./storage"
 export const EXPORTS_PAGE_SIZE = 20
 
 const REFRESH_MS = 3_000
+const MAX_RETRY_MS = 60_000
+/** The most the route returns at once, so newer exports don't push a watched one out of sight. */
+const WATCH_LIMIT = 100
 const MAX_NAME_LENGTH = 120
 
 export const isPending = (entry: Pick<ReportExport, "status">): boolean =>
@@ -45,13 +48,20 @@ const watchExport = async (
     return
   }
   watching = true
+  let wait = REFRESH_MS
   try {
     while (watched.size && window.location.pathname.includes(DASHBOARD_HREF)) {
-      await new Promise((resolve) => setTimeout(resolve, REFRESH_MS))
-      const { exports } = await analyticsApi.exports({
-        limit: EXPORTS_PAGE_SIZE,
-        offset: 0,
-      })
+      await new Promise((resolve) => setTimeout(resolve, wait))
+      const page = await analyticsApi
+        .exports({ limit: WATCH_LIMIT, offset: 0 })
+        .catch(() => null)
+      if (!page) {
+        // Offline or a restart: keep watching, less often.
+        wait = Math.min(wait * 2, MAX_RETRY_MS)
+        continue
+      }
+      wait = REFRESH_MS
+      const { exports } = page
       const listed = new Set(exports.map((entry) => entry.id))
       exports
         .filter((entry) => watched.has(entry.id) && !isPending(entry))
@@ -59,15 +69,13 @@ const watchExport = async (
           watched.delete(entry.id)
           onDone(entry)
         })
-      // Pushed off the first page by newer ones: the Exports page still shows it.
+      // Deleted, or behind 100 newer ones: the Exports page still shows those.
       watched.forEach((entry) => {
         if (!listed.has(entry)) {
           watched.delete(entry)
         }
       })
     }
-  } catch {
-    // Only the notice is lost; the Exports page has the result.
   } finally {
     watched.clear()
     watching = false

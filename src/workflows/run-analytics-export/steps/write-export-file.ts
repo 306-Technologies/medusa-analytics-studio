@@ -8,6 +8,7 @@ import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { MAX_EXPORT_ROWS } from "../../../modules/analytics-reader/engine/run-report"
 import { ANALYTICS_WORKSPACE_MODULE } from "../../../modules/analytics-workspace"
 import type AnalyticsWorkspaceService from "../../../modules/analytics-workspace/service"
+import type { ExportAttempt } from "../../../modules/analytics-workspace/service"
 import { exportWarning } from "../../../shared/analytics/export-warning"
 import { analyticsLog } from "../../../shared/analytics/log"
 import { reportCsv } from "../../../shared/analytics/report-csv"
@@ -15,8 +16,9 @@ import {
   getAnalyticsDb,
   resolveReportSettings,
 } from "../../../shared/analytics/report-context"
+import { keepExportRunning } from "../keep-export-running"
 
-export type WriteExportFileStepInput = { id: string }
+export type WriteExportFileStepInput = ExportAttempt
 
 export const writeExportFileStep = createStep(
   "write-export-file",
@@ -24,13 +26,16 @@ export const writeExportFileStep = createStep(
     const workspace: AnalyticsWorkspaceService = container.resolve(
       ANALYTICS_WORKSPACE_MODULE
     )
-    const { query } = await workspace.retrieveAnalyticsExport(input.id)
+    const { query, currency } = await workspace.retrieveAnalyticsExport(
+      input.id
+    )
+    const settings = await resolveReportSettings(container)
 
     const reader = getAnalyticsDb(container)
-    const report = await reader.prepareReport(
-      query,
-      await resolveReportSettings(container)
-    )
+    const report = await reader.prepareReport(query, {
+      ...settings,
+      currency: currency ?? settings.currency,
+    })
     const result = await reader.runPrepared(report, MAX_EXPORT_ROWS)
     if (result.filling) {
       throw new MedusaError(
@@ -45,12 +50,21 @@ export const writeExportFileStep = createStep(
       )
     }
 
-    const file = await container.resolve(Modules.FILE).createFiles({
-      filename: `analytics-export-${input.id}.csv`,
-      mimeType: "text/csv",
-      content: Buffer.from(reportCsv(result), "utf8").toString("base64"),
-      access: "private",
-    })
+    const file = await keepExportRunning(
+      () =>
+        container.resolve(Modules.FILE).createFiles({
+          filename: `analytics-export-${input.id}.csv`,
+          mimeType: "text/csv",
+          content: Buffer.from(reportCsv(result), "utf8").toString("base64"),
+          access: "private",
+        }),
+      () => workspace.touchExport(input),
+      (error) =>
+        analyticsLog(
+          container.resolve(ContainerRegistrationKeys.LOGGER),
+          "export"
+        ).warn(`Marking export ${input.id} as still running failed`, error)
+    )
     return new StepResponse(
       {
         file_id: file.id,

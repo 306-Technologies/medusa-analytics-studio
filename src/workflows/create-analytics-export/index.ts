@@ -24,6 +24,7 @@ export const createAnalyticsExportWorkflow = createWorkflow(
       query: period.query,
       since: period.since,
       until: period.until,
+      currency: period.currency,
     })
     emitEventStep({
       eventName: ANALYTICS_EXPORT_CREATED,

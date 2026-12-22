@@ -8,6 +8,8 @@ import { analyticsLog } from "../../../shared/analytics/log"
 export type DeleteOldAnalyticsExportsStepInput = {
   before: string
   limit: number
+  /** Older ones to step over, because deleting them failed earlier in this run. */
+  skip: number
 }
 
 // No compensation: a deleted file can't be brought back.
@@ -27,7 +29,11 @@ export const deleteOldAnalyticsExportsStep = createStep(
         created_at: { $lt: new Date(input.before) },
         status: ["ready", "failed"],
       },
-      { take: input.limit, order: { created_at: "ASC" } }
+      {
+        take: input.limit,
+        skip: input.skip,
+        order: { created_at: "ASC", id: "ASC" },
+      }
     )
 
     const deleted: string[] = []
@@ -35,6 +41,17 @@ export const deleteOldAnalyticsExportsStep = createStep(
       try {
         if (entry.file_id) {
           await files.deleteFiles(entry.file_id)
+          // The S3 provider logs a refused delete instead of throwing, so look.
+          const kept = await files.getAsBuffer(entry.file_id).then(
+            () => true,
+            () => false
+          )
+          if (kept) {
+            log.warn(
+              `Storage kept the file of export ${entry.id}, tried again next run`
+            )
+            continue
+          }
         }
         deleted.push(entry.id)
       } catch (error) {

@@ -214,4 +214,10 @@ describe("exportFilename", () => {
     expect(exportFilename("../Café / Été", "a", "b")).toBe("café-été_a_b.csv")
     expect(exportFilename("!!!", "a", "b")).toBe("report_a_b.csv")
   })
+
+  it("cuts a long name between characters, never through one", () => {
+    const filename = exportFilename(`${"a".repeat(79)}\u{20BB7}bc`, "a", "b")
+    expect(filename).toBe(`${"a".repeat(79)}\u{20BB7}_a_b.csv`)
+    expect(() => encodeURIComponent(filename)).not.toThrow()
+  })
 })

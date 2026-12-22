@@ -9,7 +9,7 @@ import {
 
 export type FixExportPeriodStepInput = { query: string }
 
-/** Turns "today" and "-30d" into dates, so they can't shift while the export waits. */
+/** Turns "today" and "-30d" into dates and notes the currency, so neither can shift while the export waits. */
 export const fixExportPeriodStep = createStep(
   "fix-export-period",
   async (input: FixExportPeriodStepInput, { container }) => {
@@ -28,6 +28,7 @@ export const fixExportPeriodStep = createStep(
       query: formatQuery({ ...report.query, since, until }),
       since,
       until,
+      currency: report.currency,
     })
   }
 )

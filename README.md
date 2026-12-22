@@ -351,13 +351,13 @@ Files are stored through Medusa's [File Module](https://docs.medusajs.com/resour
 
 The first row holds the column names, which don't change between releases:
 
-| Column              | Value                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| Each dimension      | `day`, `product`, ... as in the query language. Empty when unknown.                           |
-| `previous_day`      | With a comparison, grouped by `day`, `week` or `month` alone: the date compared with.         |
-| Each metric         | `total_sales`, `orders`, ... as plain numbers. Money has the currency's decimals: `12699.00`. |
-| `previous_<metric>` | With a comparison: the metric in the earlier period.                                          |
-| `currency`          | `CAD`, when the report has a money metric.                                                    |
+| Column              | Value                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Each dimension      | `day`, `product`, ... as in the query language. Empty when unknown.                                                                           |
+| `previous_<time>`   | With a comparison, grouped by `day`, `week` or `month` alone: the date compared with, as `previous_day`, `previous_week` or `previous_month`. |
+| Each metric         | `total_sales`, `orders`, ... as plain numbers. Money has the currency's decimals: `12699.00`.                                                 |
+| `previous_<metric>` | With a comparison: the metric in the earlier period.                                                                                          |
+| `currency`          | `CAD`, when the report has a money metric.                                                                                                    |
 
 Dates are `2026-01-31` (a week is its Monday, a month its first day), `day_of_week` is 1 for Monday to 7, `hour_of_day` is 0 to 23, and `country` is a two-letter code. Files are UTF-8 and open directly in Excel. Text that a spreadsheet would run as a formula gets a leading `'`.
 

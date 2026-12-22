@@ -19,7 +19,7 @@ export type AnalyticsExportRecord = InferTypeOf<typeof AnalyticsExport>
 export type ExportAttempt = { id: string; attempt: number }
 
 export const MAX_EXPORT_ATTEMPTS = 2
-/** Report queries time out in seconds, so a run this old was cut off. */
+/** A working export is touched every minute, so one untouched this long was cut off. */
 export const EXPORT_STALE_MINUTES = 5
 
 const UNIQUE_VIOLATION = "23505"
@@ -141,7 +141,7 @@ class AnalyticsWorkspaceService extends MedusaService({
              then 'The export was interrupted twice. Try again.' end,
            updated_at = now()
        where status = 'running' and deleted_at is null
-         and started_at < now() - make_interval(mins => ?)
+         and updated_at < now() - make_interval(mins => ?)
        returning id`,
       [MAX_EXPORT_ATTEMPTS, MAX_EXPORT_ATTEMPTS, EXPORT_STALE_MINUTES]
     )
@@ -181,6 +181,24 @@ class AnalyticsWorkspaceService extends MedusaService({
       }
       throw error
     }
+  }
+
+  /** Shows that this attempt is still being worked on. False when it was given up on. */
+  @InjectManager()
+  async touchExport(
+    attempt: ExportAttempt,
+    @MedusaContext() sharedContext: Context<SqlEntityManager> = {}
+  ): Promise<boolean> {
+    const rows = await managerOf(sharedContext.manager).execute<
+      { id: string }[]
+    >(
+      `update analytics_export
+       set updated_at = now()
+       where id = ? and attempts = ? and status = 'running'
+       returning id`,
+      [attempt.id, attempt.attempt]
+    )
+    return rows.length > 0
   }
 
   /** False when this attempt was given up on meanwhile, so its result must be dropped. */

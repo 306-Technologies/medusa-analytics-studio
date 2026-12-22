@@ -12,7 +12,7 @@ export type RunAnalyticsExportInput = ExportAttempt
 export const runAnalyticsExportWorkflow = createWorkflow(
   "run-analytics-export",
   function (input: RunAnalyticsExportInput) {
-    const file = writeExportFileStep({ id: input.id })
+    const file = writeExportFileStep(input)
     completeAnalyticsExportStep({ attempt: input, file })
     return new WorkflowResponse(file)
   }

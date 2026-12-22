@@ -61,6 +61,10 @@ const ExportsPage = () => {
     Math.ceil((data?.count ?? 0) / EXPORTS_PAGE_SIZE),
     1
   )
+  // Old exports are deleted daily, which can leave this page past the last one.
+  if (data && page >= pageCount) {
+    setPage(pageCount - 1)
+  }
 
   return (
     <Container className="divide-y p-0">

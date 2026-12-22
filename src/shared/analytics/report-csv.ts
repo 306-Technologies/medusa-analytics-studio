@@ -115,11 +115,14 @@ export const exportFilename = (
   since: string,
   until: string
 ): string => {
-  const slug = name
+  const letters = name
     .normalize("NFC")
     .toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+  // By character: a cut through a surrogate pair makes encodeURIComponent throw.
+  const slug = Array.from(letters)
     .slice(0, MAX_NAME_LENGTH)
+    .join("")
     .replace(/^-+|-+$/g, "")
   return `${slug || "report"}_${since}_${until}.csv`
 }

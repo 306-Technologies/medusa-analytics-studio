@@ -11,6 +11,7 @@ export type CreateAnalyticsExportStepInput = {
   query: string
   since: string
   until: string
+  currency: string
 }
 
 export const createAnalyticsExportStep = createStep(

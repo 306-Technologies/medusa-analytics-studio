@@ -15,13 +15,15 @@ export async function runAnalyticsExportsCleanup(
     now - EXPORT_RETENTION_DAYS * 86_400_000
   ).toISOString()
   let deleted = 0
+  let failed = 0
   for (;;) {
     const { result } = await deleteOldAnalyticsExportsWorkflow(container).run({
-      input: { before, limit: BATCH_SIZE },
+      input: { before, limit: BATCH_SIZE, skip: failed },
     })
     deleted += result.deleted
-    // A batch with failures would come back the same, so the rest waits for tomorrow.
-    if (result.selected < BATCH_SIZE || result.deleted < result.selected) {
+    // Failed ones stay first in line, so step over them; tomorrow's run tries them again.
+    failed += result.selected - result.deleted
+    if (result.selected < BATCH_SIZE) {
       return deleted
     }
   }

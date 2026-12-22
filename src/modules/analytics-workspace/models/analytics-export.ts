@@ -9,6 +9,8 @@ const AnalyticsExport = model
     query: model.text(),
     since: model.text(),
     until: model.text(),
+    // The store's currency when queued, so a changed default can't switch it meanwhile.
+    currency: model.text().nullable(),
     status: model
       .enum(["queued", "running", "ready", "failed"])
       .default("queued"),

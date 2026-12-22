@@ -15,7 +15,7 @@ Date: 2026-12-21
 
 ### Flow
 
-1. **Export** calls `POST /admin/analytics/exports` with the report's name and query. The route resolves relative dates, so `today` can't shift while the export waits, then a workflow saves an `analytics_export` row as `queued` and emits an event.
+1. **Export** calls `POST /admin/analytics/exports` with the report's name and query. The route resolves relative dates and the store's currency, so neither can shift while the export waits, then a workflow saves an `analytics_export` row as `queued` and emits an event.
 2. A subscriber starts the queue. Medusa loads subscribers only on instances that do background work, so with a separate worker instance the export runs there. A job checks every minute for anything the event missed.
 3. The worker runs the report, builds the CSV, saves it as a private file through Medusa's File Module and marks the row `ready`, or `failed` with a reason.
 4. The person downloads it from the Exports tab.
@@ -24,7 +24,7 @@ Date: 2026-12-21
 
 - One export runs at a time for the whole store, oldest first. A partial unique index allows a single `running` row, so this holds across instances without keeping a database lock open during the upload.
 - When one finishes, the worker takes the next.
-- A row still `running` after 5 minutes was interrupted, for example by a restart. It goes back in the queue once, then fails. A worker can only finish the attempt it started, so a late one can't overwrite a retry.
+- The worker touches the row every minute while it uploads, for at most 30 minutes. A `running` row untouched for 5 minutes was interrupted, for example by a restart. It goes back in the queue once, then fails. A worker can only finish the attempt it started, so a late one can't overwrite a retry.
 - A report that errors, times out or passes 50,000 rows fails straight away with a message saying what to change. A partial file is never offered as complete.
 
 The table lives in the `analyticsWorkspace` module, next to saved reports, because it is also data owned by one admin user. Stores then need a migration but no change to `medusa-config.ts`.
