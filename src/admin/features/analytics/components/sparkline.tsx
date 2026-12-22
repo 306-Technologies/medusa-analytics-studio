@@ -37,7 +37,7 @@ export const Sparkline = ({
           margin={{
             top: glow ? 6 : 2,
             right: glow ? 4 : 0,
-            bottom: 0,
+            bottom: glow ? 6 : 2,
             left: 0,
           }}
         >

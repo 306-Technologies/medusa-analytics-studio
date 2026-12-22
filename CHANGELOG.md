@@ -20,6 +20,11 @@ This release adds a table: run `npx medusa db:migrate` after updating. Files are
 stored through Medusa's File Module; see "Exports" in the README for what that
 needs in production.
 
+### Fixed
+
+- Dashboard sparklines no longer cut off the line and end dot when values sit at
+  zero.
+
 ## [0.2.4] - 2026-11-29
 
 ### Added
