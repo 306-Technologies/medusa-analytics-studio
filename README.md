@@ -82,6 +82,7 @@
 
 - **Dashboard**: drag-and-drop tiles, each a saved report with its own chart.
 - **Reports**: built-in reports and your own, written in a small query language with a visual editor and 19 chart types.
+- **CSV export**: any report or dashboard tile, all rows, made in the background. See [Exports](#exports).
 - **Live view**: today's orders, active carts and checkouts on a globe, refreshed every 10 seconds.
 - **SQL mode** (optional, off by default): admin-written SQL over curated reporting views, as a restricted read-only Postgres role.
 - **Sales facts**: per-order and per-line facts plus daily rollups, kept current from order and refund events, with currency conversion and a store-wide reporting timezone.
@@ -213,10 +214,10 @@ Changing it later is safe:
 
 ### `analytics-workspace`
 
-| Option       | Default | Description                                                                                                                                                                                      |
-| ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `readOnly`   | `false` | Tells the admin the host refuses writes (for example a public demo), so saved reports and the dashboard stay in the browser. It does not block writes itself: pair it with your own write guard. |
-| `hideCredit` | `false` | Hides the small "Built by 306 Technologies" line under the dashboard.                                                                                                                            |
+| Option       | Default | Description                                                                                                                                                                                                              |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `readOnly`   | `false` | Tells the admin the host refuses writes (for example a public demo), so saved reports and the dashboard stay in the browser, and exports are hidden. It does not block writes itself: pair it with your own write guard. |
+| `hideCredit` | `false` | Hides the small "Built by 306 Technologies" line under the dashboard.                                                                                                                                                    |
 
 ### `analytics-sql`
 
@@ -337,6 +338,31 @@ const result = await reader.runReport(
 
 <br>
 
+## Exports
+
+**Export** on a report, in the reports list or on a dashboard tile queues a CSV of that report, with the same dates, sort, currency and comparison. The file appears on the **Exports** page. SQL reports can't be exported.
+
+- **One at a time**: exports run on your worker instances, one at a time across all of them, oldest first. `jobsEnabled: false` does not stop them.
+- **All rows**: up to 50,000 (screens show 5,000). A larger report fails and says so, it is never cut short. A `LIMIT` in the query is kept.
+- **Private**: admin users see and download only their own exports.
+- **Kept 30 days**: then the file and its entry are deleted.
+
+Files are stored through Medusa's [File Module](https://docs.medusajs.com/resources/infrastructure-modules/file). In production use shared storage such as S3: with the local provider, a file made on one instance can't be downloaded from another, and Medusa serves its files publicly to anyone who knows the URL.
+
+The first row holds the column names, which don't change between releases:
+
+| Column              | Value                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Each dimension      | `day`, `product`, ... as in the query language. Empty when unknown.                           |
+| `previous_day`      | With a comparison, grouped by `day`, `week` or `month` alone: the date compared with.         |
+| Each metric         | `total_sales`, `orders`, ... as plain numbers. Money has the currency's decimals: `12699.00`. |
+| `previous_<metric>` | With a comparison: the metric in the earlier period.                                          |
+| `currency`          | `CAD`, when the report has a money metric.                                                    |
+
+Dates are `2026-01-31` (a week is its Monday, a month its first day), `day_of_week` is 1 for Monday to 7, `hour_of_day` is 0 to 23, and `country` is a two-letter code. Files are UTF-8 and open directly in Excel. Text that a spreadsheet would run as a formula gets a leading `'`.
+
+<br>
+
 ## Safety
 
 Reports cannot write to your database. Each layer holds on its own:
@@ -352,7 +378,7 @@ SQL mode runs as a role that can read only the listed views, inside a read-only 
 
 ## Admin
 
-- **Analytics Studio** in the sidebar, at `/app/analytics-studio`: dashboard, reports, live view.
+- **Analytics Studio** in the sidebar, at `/app/analytics-studio`: dashboard, reports, exports, live view.
 - **SQL** at `/app/analytics-studio/sql`, only when SQL mode is on.
 - **Reporting timezone** widget on the store details page (see [step 4](#4-set-your-reporting-timezone)).
 

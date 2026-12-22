@@ -89,7 +89,7 @@ One header row, then one row per result row, in the order on screen. No totals r
 ### Engine changes
 
 - The row cap becomes a setting of the run: 5,000 for screens, 50,000 for exports. The query route doesn't expose it, and exports skip the report cache. The read-only connection and statement timeout still apply.
-- The comparison query sends each row's key as its own bound parameter. Postgres allows 65,535 per statement, so 50,000 rows with two dimensions would fail. The keys move to a single JSON parameter.
+- The comparison query sends each row's key as its own bound parameter. Postgres allows 65,535 per statement, so 50,000 rows with two dimensions would fail. The keys move to one array parameter per dimension.
 
 ### Rejected
 

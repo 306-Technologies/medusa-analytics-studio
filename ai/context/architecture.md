@@ -20,7 +20,13 @@
 - `salesFacts` (`src/modules/sales-facts`): fact tables plus their state, FX rates (`fx/`, Frankfurter by default). Jobs: `sales-facts-backfill` (every 5 min until done), `sales-facts-drain` (every minute), `sales-facts-reconcile` (daily), `sales-facts-fx-rates` (hourly). `jobsEnabled: false` turns them off on an instance.
 - `analyticsReader` (`src/modules/analytics-reader`): parses the query language (`src/shared/analytics/query-language.ts`), plans and runs reports (`engine/`), and the live view. Runs on its own connection, optionally a read replica.
 - `analyticsSql` (`src/modules/analytics-sql`): SQL mode, off by default. Uses a `reporting_reader` Postgres role limited to listed views.
-- `analyticsWorkspace` (`src/modules/analytics-workspace`): `analytics_report` and `analytics_dashboard`. `readOnly` makes the admin keep them in the browser instead.
+- `analyticsWorkspace` (`src/modules/analytics-workspace`): `analytics_report`, `analytics_dashboard` and `analytics_export`. `readOnly` makes the admin keep them in the browser instead.
+
+## CSV exports
+
+- `POST /admin/analytics/exports` saves an `analytics_export` row (`queued`, dates fixed) and emits `analytics-export.created`. The subscriber works through the queue; the `analytics-exports-run` job (every minute) picks up what it missed. `analytics-exports-cleanup` (daily) deletes exports after 30 days.
+- A partial unique index allows one `running` row, so one export runs at a time across instances. A row `running` for over 5 minutes is queued once more, then failed. A worker can only finish the attempt it claimed.
+- Why it works this way: `docs/adr/0001-csv-report-export.md`.
 
 ## Data flow rules
 

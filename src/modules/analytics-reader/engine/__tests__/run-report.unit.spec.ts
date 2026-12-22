@@ -8,6 +8,7 @@ import type { SqlBinding, SqlRunner } from "../sql-runner"
 import { cacheVersion } from "../plan"
 import {
   type Bounds,
+  MAX_EXPORT_ROWS,
   MAX_GROUPED_ROWS,
   MAX_SERIES_POINTS,
   runReport,
@@ -80,7 +81,7 @@ describe("runReport", () => {
 
   it("reads the comparison window only for the rows kept", async () => {
     const { pg, calls } = fakeDb((call) =>
-      call.sql.includes("join (values")
+      call.sql.includes("join unnest(")
         ? [{ d0: "DE", m0: 5 }]
         : [
             { d0: "DE", m0: 30 },
@@ -100,18 +101,41 @@ describe("runReport", () => {
     )
 
     const compare = groupedCalls(calls).find((call) =>
-      call.sql.includes("join (values")
+      call.sql.includes("join unnest(")
     )
     expect(compare?.sql).toMatch(
-      /join \(values \(\?\), \(\?\)\) k\(k0\) on g\.d0 = k\.k0/
+      /join unnest\(\?::text\[\]\) k\(k0\) on g\.d0 = k\.k0/
     )
-    expect(compare?.bindings).toEqual(expect.arrayContaining(["DE", "FR"]))
+    expect(compare?.bindings).toContain('{"DE","FR"}')
     expect(
       result.rows.find((row) => row.key === "DE")?.compare?.total_sales
     ).toBe(5)
     expect(
       result.rows.find((row) => row.key === "FR")?.compare?.total_sales
     ).toBe(0)
+  })
+
+  it("passes awkward names to the comparison as one escaped array", async () => {
+    const { pg, calls } = fakeDb(() => [
+      { d0: 'a "b", {c}', m0: 2 },
+      { d0: "back\\slash", m0: 1 },
+    ])
+
+    await runReport(
+      pg,
+      query(
+        "FROM sales SHOW total_sales GROUP BY city SINCE -29d UNTIL today COMPARE TO previous_period LIMIT 2"
+      ),
+      "eur",
+      "UTC",
+      true,
+      bounds("2026-02-01", "2026-03-02", true)
+    )
+
+    const compare = groupedCalls(calls).find((call) =>
+      call.sql.includes("join unnest(")
+    )
+    expect(compare?.bindings).toContain('{"a \\"b\\", {c}","back\\\\slash"}')
   })
 
   it("orders ties the same way SQL does, by code point", async () => {
@@ -159,6 +183,57 @@ describe("runReport", () => {
 
     expect(result.truncated).toBe(true)
     expect(result.rows).toHaveLength(MAX_GROUPED_ROWS)
+  })
+
+  it("keeps every row up to the cap an export asks for", async () => {
+    const { pg, calls } = fakeDb(() =>
+      Array.from({ length: MAX_GROUPED_ROWS + 1 }, (_, index) => ({
+        d0: `city ${String(index).padStart(5, "0")}`,
+        m0: MAX_GROUPED_ROWS + 1 - index,
+      }))
+    )
+
+    const result = await runReport(
+      pg,
+      query("FROM sales SHOW total_sales GROUP BY city SINCE -29d UNTIL today"),
+      "eur",
+      "UTC",
+      true,
+      bounds("2026-02-01", "2026-03-02"),
+      undefined,
+      MAX_EXPORT_ROWS
+    )
+
+    const [grouped] = groupedCalls(calls)
+    expect(grouped.bindings[grouped.bindings.length - 1]).toBe(
+      MAX_EXPORT_ROWS + 1
+    )
+    expect(result.truncated).toBe(false)
+    expect(result.rows).toHaveLength(MAX_GROUPED_ROWS + 1)
+  })
+
+  it("names the day each row is compared with", async () => {
+    const { pg } = fakeDb(() => [])
+
+    const result = await runReport(
+      pg,
+      query(
+        "FROM sales SHOW orders GROUP BY day SINCE 2026-02-01 UNTIL 2026-02-02 COMPARE TO previous_period"
+      ),
+      "eur",
+      "UTC",
+      true,
+      {
+        ...bounds("2026-02-01", "2026-02-02", true),
+        cmp_since_day: "2026-01-30",
+        cmp_until_day: "2026-01-31",
+      }
+    )
+
+    expect(result.rows.map((row) => row.compare_key)).toEqual([
+      "2026-01-30",
+      "2026-01-31",
+    ])
   })
 
   it("reads a time series whole, without an outer LIMIT", async () => {

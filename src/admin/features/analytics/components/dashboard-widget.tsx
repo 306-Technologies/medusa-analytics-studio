@@ -1,4 +1,10 @@
-import { ChevronRightMini, DotsSix, Resize, Trash } from "@medusajs/icons"
+import {
+  ArrowDownTray,
+  ChevronRightMini,
+  DotsSix,
+  Resize,
+  Trash,
+} from "@medusajs/icons"
 import { IconButton, Text, Tooltip } from "@medusajs/ui"
 import type { DragEvent } from "react"
 import { Link } from "react-router-dom"
@@ -8,6 +14,7 @@ import {
   parseQuery,
   type Comparison,
 } from "../../../../shared/analytics/query-language"
+import { useExportReport } from "../exports"
 import type { Period } from "../periods"
 import { useReport, useSqlResult, useSqlStatus } from "../queries"
 import { newReportHref } from "../reports"
@@ -64,6 +71,7 @@ export const DashboardWidget = ({
       ? formatQuery({ ...parsed.query, ...period, compare })
       : null
   const { data, error } = useReport(query)
+  const { canExport, exporting, exportReport } = useExportReport()
 
   const sqlStatus = useSqlStatus()
   const sqlOn = sqlStatus.data?.enabled === true
@@ -178,22 +186,38 @@ export const DashboardWidget = ({
             </IconButton>
           </div>
         ) : (
-          <Tooltip content={isSql ? "Open in SQL mode" : "Open as a report"}>
-            <IconButton
-              size="2xsmall"
-              variant="transparent"
-              className="text-ui-fg-muted opacity-60 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-              asChild
-            >
-              <Link
-                to={openLink.to}
-                state={"state" in openLink ? openLink.state : undefined}
-                aria-label={`Open ${widget.title} as a report`}
+          <div className="flex shrink-0 items-center gap-x-1">
+            {canExport && query && data && !data.filling ? (
+              <Tooltip content="Export as CSV">
+                <IconButton
+                  size="2xsmall"
+                  variant="transparent"
+                  className="text-ui-fg-muted opacity-60 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                  aria-label={`Export ${widget.title} as CSV`}
+                  disabled={exporting}
+                  onClick={() => exportReport(widget.title, query)}
+                >
+                  <ArrowDownTray />
+                </IconButton>
+              </Tooltip>
+            ) : null}
+            <Tooltip content={isSql ? "Open in SQL mode" : "Open as a report"}>
+              <IconButton
+                size="2xsmall"
+                variant="transparent"
+                className="text-ui-fg-muted opacity-60 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                asChild
               >
-                <ChevronRightMini />
-              </Link>
-            </IconButton>
-          </Tooltip>
+                <Link
+                  to={openLink.to}
+                  state={"state" in openLink ? openLink.state : undefined}
+                  aria-label={`Open ${widget.title} as a report`}
+                >
+                  <ChevronRightMini />
+                </Link>
+              </IconButton>
+            </Tooltip>
+          </div>
         )}
       </div>
 

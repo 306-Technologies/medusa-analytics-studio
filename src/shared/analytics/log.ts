@@ -19,6 +19,7 @@ export type AnalyticsLogArea =
   | "events"
   | "cache"
   | "sql"
+  | "export"
 
 export type AnalyticsLogger = {
   debug: (message: string) => void
@@ -27,8 +28,17 @@ export type AnalyticsLogger = {
   error: (message: string, error?: unknown) => void
 }
 
+// Workflows can throw a plain copy of the original error.
+const isErrorLike = (
+  error: unknown
+): error is { message: string; stack?: string } =>
+  typeof error === "object" &&
+  error !== null &&
+  "message" in error &&
+  typeof error.message === "string"
+
 export const errorText = (error: unknown): string =>
-  error instanceof Error ? (error.stack ?? error.message) : String(error)
+  isErrorLike(error) ? (error.stack ?? error.message) : String(error)
 
 export const analyticsLog = (
   logger: Logger,
@@ -46,7 +56,7 @@ export const analyticsLog = (
       error instanceof Error
         ? logger.error(`${prefix} ${message}`, error)
         : logger.error(
-            `${prefix} ${message}${error === undefined ? "" : `: ${String(error)}`}`
+            `${prefix} ${message}${error === undefined ? "" : `: ${errorText(error)}`}`
           ),
   }
 }

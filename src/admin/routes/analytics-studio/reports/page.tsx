@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { CommandLine, Plus, SquaresPlus } from "@medusajs/icons"
+import { ArrowDownTray, CommandLine, Plus, SquaresPlus } from "@medusajs/icons"
 import {
   Badge,
   Button,
@@ -16,6 +16,7 @@ import { SearchInput } from "../../../components/search-input"
 import { SlidingTabs } from "../../../components/sliding-tabs"
 import { StateMessage } from "../../../components/state-message"
 import { ReportSummary } from "../../../features/analytics/components/report-summary"
+import { useExportReport } from "../../../features/analytics/exports"
 import { useSqlStatus } from "../../../features/analytics/queries"
 import {
   filterReports,
@@ -42,6 +43,7 @@ const ReportsPage = () => {
   const navigate = useNavigate()
   const reports = useAllReports()
   const sqlEnabled = useSqlStatus().data?.enabled === true
+  const { canExport, exporting, exportReport } = useExportReport()
 
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState<ReportCategory | "All">("All")
@@ -126,6 +128,22 @@ const ReportsPage = () => {
               <div className="w-24">
                 <Badge size="2xsmall">{report.category}</Badge>
               </div>
+              {canExport && report.kind === "query" ? (
+                <Tooltip content="Export as CSV">
+                  <IconButton
+                    size="small"
+                    variant="transparent"
+                    aria-label={`Export ${report.name} as CSV`}
+                    disabled={exporting}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      exportReport(report.name, report.query)
+                    }}
+                  >
+                    <ArrowDownTray />
+                  </IconButton>
+                </Tooltip>
+              ) : null}
               <Tooltip content="Add to dashboard">
                 <IconButton
                   size="small"

@@ -5,6 +5,8 @@ import {
 } from "@medusajs/framework/http"
 
 import {
+  CreateExportSchema,
+  ListExportsQuerySchema,
   RunReportQuerySchema,
   RunSqlSchema,
   SaveDashboardSchema,
@@ -32,6 +34,16 @@ export default defineMiddlewares({
       matcher: "/admin/analytics/dashboard",
       methods: ["POST"],
       middlewares: [validateAndTransformBody(SaveDashboardSchema)],
+    },
+    {
+      matcher: "/admin/analytics/exports",
+      methods: ["GET"],
+      middlewares: [validateAndTransformQuery(ListExportsQuerySchema, {})],
+    },
+    {
+      matcher: "/admin/analytics/exports",
+      methods: ["POST"],
+      middlewares: [validateAndTransformBody(CreateExportSchema)],
     },
   ],
 })
