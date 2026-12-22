@@ -9,6 +9,7 @@
 | `scripts/link-admin-css.mjs`          | Post-build step for admin CSS                                 |
 | `.github/workflows/publish.yml`       | Publish to npm on GitHub release                              |
 | `CHANGELOG.md`                        | Keep a Changelog, one entry per change                        |
+| `docs/adr/`                           | Architecture decision records                                 |
 | `ai/`, `.claude/`                     | AI context, rules, settings                                   |
 
 ## src
