@@ -43,7 +43,7 @@ const ExportsPage = () => {
   const [page, setPage] = useState(0)
   const ready = useWorkspaceReady()
   const readOnly = useWorkspaceReadOnly()
-  const { data, isError } = useExports(
+  const { data, isError, isFetching } = useExports(
     page * EXPORTS_PAGE_SIZE,
     ready && !readOnly
   )
@@ -62,7 +62,8 @@ const ExportsPage = () => {
     1
   )
   // Old exports are deleted daily, which can leave this page past the last one.
-  if (data && page >= pageCount) {
+  // Only a fresh count tells: a cached one may be from before newer exports.
+  if (data && !isFetching && !isError && page >= pageCount) {
     setPage(pageCount - 1)
   }
 
