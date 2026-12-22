@@ -29,7 +29,6 @@ export const WaffleChartView = ({
 
   return (
     <div
-      ref={tip.ref}
       className="relative flex items-center gap-x-8"
       style={{ minHeight: height }}
     >

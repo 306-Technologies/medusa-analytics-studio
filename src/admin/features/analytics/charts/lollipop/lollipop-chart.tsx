@@ -28,7 +28,7 @@ export const LollipopChartView = ({
   const plot = height - LABEL_SPACE - VALUE_SPACE
 
   return (
-    <div ref={tip.ref} className="relative flex flex-col" style={{ height }}>
+    <div className="relative flex flex-col" style={{ height }}>
       {[0, 1, 2].map((line) => (
         <span
           key={line}

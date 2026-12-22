@@ -22,7 +22,7 @@ export const ShareBarChartView = ({ result, column, compact }: ChartProps) => {
   }
 
   return (
-    <div ref={tip.ref} className="relative flex flex-col gap-y-8 pt-4">
+    <div className="relative flex flex-col gap-y-8 pt-4">
       <div className="flex h-10 gap-x-1">
         {parts.map((part, index) => {
           const share = part.value / total

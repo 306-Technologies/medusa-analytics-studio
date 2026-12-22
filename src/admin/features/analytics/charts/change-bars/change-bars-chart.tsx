@@ -30,7 +30,7 @@ export const ChangeBarsChartView = ({
   }
 
   return (
-    <div ref={tip.ref} className="relative">
+    <div className="relative">
       <ul className="relative flex flex-col justify-between gap-y-3 py-1">
         {rows.map((row) => {
           const ratio = row.ratio ?? 0

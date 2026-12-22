@@ -24,6 +24,7 @@ needs in production.
 
 - Dashboard sparklines no longer cut off the line and end dot when values sit at
   zero.
+- Chart tooltips are no longer cut off at the edge of their card.
 
 ## [0.2.4] - 2026-11-29
 

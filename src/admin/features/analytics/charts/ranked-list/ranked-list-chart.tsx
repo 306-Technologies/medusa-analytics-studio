@@ -53,7 +53,7 @@ export const RankedListChartView = ({
   }
 
   return (
-    <div ref={tip.ref} className="relative">
+    <div className="relative">
       <ol className="flex flex-col justify-between gap-y-4">
         {rows.map((row, index) => {
           const [from, to] = PAIRS[index % PAIRS.length]
