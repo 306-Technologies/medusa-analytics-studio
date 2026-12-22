@@ -6,6 +6,20 @@ the version follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- CSV export. **Export** on a report, in the reports list and on dashboard
+  tiles queues the report as shown (dates, sort, currency, comparison) with
+  all its rows, up to 50,000. A background worker makes one file at a time.
+- **Exports** page in Analytics Studio: your own exports with their status, to
+  download, or to try again when one failed. Files are deleted after 30 days.
+- Routes `GET` and `POST /admin/analytics/exports` and
+  `GET /admin/analytics/exports/:id/download`.
+
+This release adds a table: run `npx medusa db:migrate` after updating. Files are
+stored through Medusa's File Module; see "Exports" in the README for what that
+needs in production.
+
 ### Fixed
 
 - Dashboard sparklines no longer cut off the line and end dot when values sit at

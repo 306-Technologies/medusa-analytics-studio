@@ -132,6 +132,12 @@ const numbers = (
 const compareText = (left: string, right: string): number =>
   Buffer.compare(Buffer.from(left), Buffer.from(right))
 
+/** A Postgres text[] literal, so the whole list is one string parameter. */
+const textArray = (values: string[]): string =>
+  `{${values
+    .map((value) => `"${value.replace(/["\\]/g, (char) => `\\${char}`)}"`)
+    .join(",")}}`
+
 const orderSql = (query: ReportQuery, orderBy: OrderBy): string => {
   const direction = orderBy.direction === "asc" ? "asc" : "desc"
   const metric = query.metrics.findIndex((key) => key === orderBy.field)
@@ -159,10 +165,10 @@ const runWindow = async (
     if (!grouped || !cut) {
       return pg.raw(statement.sql, bindings)
     }
-    // A join on a VALUES list hashes; a long row-wise IN would not.
+    // One array per dimension: a parameter per key would pass Postgres' 65,535 limit on an export.
     const join = keys
-      ? `join (values ${keys
-          .map((key) => `(${key.map(() => "?").join(", ")})`)
+      ? `join unnest(${query.dimensions
+          .map(() => "?::text[]")
           .join(", ")}) k(${query.dimensions
           .map((_, index) => `k${index}`)
           .join(", ")}) on ${query.dimensions
@@ -175,7 +181,11 @@ const runWindow = async (
        limit ?`,
       [
         ...bindings,
-        ...(keys ? keys.flat() : []),
+        ...(keys
+          ? query.dimensions.map((_, index) =>
+              textArray(keys.map((key) => key[index]))
+            )
+          : []),
         keys ? Math.max(keys.length, 1) : cut.limit,
       ]
     )
@@ -214,6 +224,8 @@ const fromDay = (day: string) => new Date(`${day}T00:00:00Z`)
 export const MAX_SERIES_POINTS = 1100
 
 export const MAX_GROUPED_ROWS = 5000
+
+export const MAX_EXPORT_ROWS = 50_000
 
 const timeKeys = (dimension: DimensionKey, since: string, until: string) => {
   const keys: string[] = []
@@ -286,14 +298,15 @@ export const runReport = async (
   rebuild: Pick<FactState, "pendingTimezone" | "progress"> = {
     pendingTimezone: null,
     progress: null,
-  }
+  },
+  maxRows = MAX_GROUPED_ROWS
 ): Promise<ReportResult> => {
   const plan = choosePlan(query)
   const series = isSoleTimeSeries(query)
   const orderBy = resolveOrderBy(query)
 
-  // LIMIT rows, or MAX_GROUPED_ROWS + 1 to tell that the cap cut it; a time series is read whole.
-  const limit = query.limit ?? MAX_GROUPED_ROWS + 1
+  // LIMIT rows, or maxRows + 1 to tell that the cap cut it; a time series is read whole.
+  const limit = query.limit ?? maxRows + 1
   if (series) {
     timeKeys(query.dimensions[0], bounds.since_day, bounds.until_day)
   }
@@ -360,9 +373,9 @@ export const runReport = async (
   }
 
   const truncated =
-    !series && query.limit === null && current.rows.length > MAX_GROUPED_ROWS
+    !series && query.limit === null && current.rows.length > maxRows
   if (truncated) {
-    current.rows = current.rows.slice(0, MAX_GROUPED_ROWS)
+    current.rows = current.rows.slice(0, maxRows)
   }
 
   const currentRows = series
@@ -395,6 +408,7 @@ export const runReport = async (
       ),
       values: row.values,
       compare: previous ? (match?.values ?? zeroes(query.metrics)) : null,
+      compare_key: series ? (match?.dimensions[0] ?? null) : null,
     }
   })
 

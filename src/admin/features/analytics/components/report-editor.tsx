@@ -1,4 +1,5 @@
 import {
+  ArrowDownTray,
   EllipsisHorizontal,
   PencilSquare,
   PlusMini,
@@ -34,6 +35,7 @@ import {
 } from "../../../../shared/analytics/query-language"
 import { StateMessage } from "../../../components/state-message"
 import { TitledSection } from "../../../components/titled-section"
+import { useExportReport } from "../exports"
 import { formatRange } from "../format"
 import { useReport } from "../queries"
 import { DASHBOARD_HREF, REPORTS_HREF, reportHref } from "../routes"
@@ -136,6 +138,7 @@ export const ReportEditor = ({ report }: { report: ReportDefinition }) => {
   const parsed = parseQuery(applied)
   const query = parsed.ok ? parsed.query : null
   const { data, error, isFetching } = useReport(parsed.ok ? applied : null)
+  const { canExport, exporting, exportReport } = useExportReport()
   const chart = chartFor(visualization)
 
   const run = () => {
@@ -323,6 +326,18 @@ export const ReportEditor = ({ report }: { report: ReportDefinition }) => {
               ) : null}
             </DropdownMenu.Content>
           </DropdownMenu>
+          {canExport ? (
+            <Button
+              size="small"
+              variant="secondary"
+              onClick={() => exportReport(name, applied)}
+              disabled={!data || data.filling || Boolean(error)}
+              isLoading={exporting}
+            >
+              <ArrowDownTray />
+              Export
+            </Button>
+          ) : null}
           <Button
             size="small"
             onClick={() => void save()}

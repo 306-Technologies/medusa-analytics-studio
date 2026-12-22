@@ -1,6 +1,9 @@
 import { sdk } from "../../lib/sdk"
 import type {
+  CreateExportBody,
+  CreateExportResponse,
   DeleteResponse,
+  ListExportsResponse,
   SaveDashboardBody,
   SaveDashboardResponse,
   SaveReportBody,
@@ -30,6 +33,15 @@ export const analyticsApi = {
     }),
   saveDashboard: (body: SaveDashboardBody) =>
     sdk.client.fetch<SaveDashboardResponse>("/admin/analytics/dashboard", {
+      method: "POST",
+      body,
+    }),
+  exports: (page: { limit: number; offset: number }) =>
+    sdk.client.fetch<ListExportsResponse>("/admin/analytics/exports", {
+      query: page,
+    }),
+  createExport: (body: CreateExportBody) =>
+    sdk.client.fetch<CreateExportResponse>("/admin/analytics/exports", {
       method: "POST",
       body,
     }),

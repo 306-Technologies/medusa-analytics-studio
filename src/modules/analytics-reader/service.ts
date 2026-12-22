@@ -184,8 +184,11 @@ export default class AnalyticsReaderService {
     return await prepareReport(this, text, settings)
   }
 
-  async runPrepared(report: PreparedReport): Promise<ReportResult> {
-    return await runPrepared(this, report)
+  async runPrepared(
+    report: PreparedReport,
+    maxRows?: number
+  ): Promise<ReportResult> {
+    return await runPrepared(this, report, maxRows)
   }
 
   async runReport(

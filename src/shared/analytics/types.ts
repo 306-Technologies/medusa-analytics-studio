@@ -12,6 +12,8 @@ export type ReportRow = {
   dimensions: Record<string, string>
   values: Record<string, number>
   compare: Record<string, number> | null
+  /** The comparison period's day, week or month this row is set against. Time series only. */
+  compare_key?: string | null
 }
 
 export type ReportSource = "rollups" | "facts"
@@ -129,6 +131,35 @@ export type SaveReportResponse = { report: SavedReport }
 export type SaveDashboardBody = { widgets: SavedWidget[] }
 export type SaveDashboardResponse = { dashboard: SavedWidget[] }
 export type DeleteResponse = { id: string; deleted: boolean }
+
+export const EXPORT_STATUSES = ["queued", "running", "ready", "failed"] as const
+
+export type ExportStatus = (typeof EXPORT_STATUSES)[number]
+
+export type ReportExport = {
+  id: string
+  name: string
+  /** With fixed dates, so running it again gives the same period. */
+  query: string
+  since: string
+  until: string
+  status: ExportStatus
+  row_count: number | null
+  /** Why it failed. */
+  error: string | null
+  /** What the file leaves out or may show differently. */
+  warning: string | null
+  created_at: string
+}
+
+export type ListExportsResponse = {
+  exports: ReportExport[]
+  count: number
+  offset: number
+  limit: number
+}
+export type CreateExportBody = { name: string; query: string }
+export type CreateExportResponse = { export: ReportExport }
 
 export type SqlStatusResponse = {
   enabled: boolean

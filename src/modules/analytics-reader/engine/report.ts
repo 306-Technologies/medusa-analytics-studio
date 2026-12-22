@@ -57,7 +57,8 @@ export const prepareReport = async (
 
 export const runPrepared = (
   pg: SqlRunner,
-  report: PreparedReport
+  report: PreparedReport,
+  maxRows?: number
 ): Promise<ReportResult> =>
   runReport(
     pg,
@@ -66,5 +67,6 @@ export const runPrepared = (
     report.timezone,
     report.state.ready,
     report.bounds,
-    report.state
+    report.state,
+    maxRows
   )

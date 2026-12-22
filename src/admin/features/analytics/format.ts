@@ -57,6 +57,14 @@ export const formatTime = (iso: string, timeZone: string): string =>
     timeZone,
   })
 
+export const formatDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+
 export const currentHour = (timeZone: string): number =>
   Number(
     new Intl.DateTimeFormat("en-GB", {
