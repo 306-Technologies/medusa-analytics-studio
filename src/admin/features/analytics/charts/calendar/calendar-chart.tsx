@@ -36,7 +36,7 @@ export const CalendarChartView = ({ result, column }: ChartProps) => {
   })
 
   return (
-    <div ref={tip.ref} className="relative flex flex-col gap-y-2">
+    <div className="relative flex flex-col gap-y-2">
       <div className="flex flex-col gap-y-1.5 overflow-x-auto">
         <div className="grid gap-x-1" style={{ gridTemplateColumns: columns }}>
           <span className="invisible pr-2 text-[11px]">Wed</span>

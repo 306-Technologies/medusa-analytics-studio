@@ -29,7 +29,7 @@ export const WaterfallChartView = ({ result, height }: ChartProps) => {
     plot - (Math.max(value, 0) / top) * (plot - VALUE_SPACE)
 
   return (
-    <div ref={tip.ref} className="relative flex flex-col" style={{ height }}>
+    <div className="relative flex flex-col" style={{ height }}>
       <div className="relative flex flex-1" style={{ columnGap: `${GAP}%` }}>
         <span
           className="absolute inset-x-0 bottom-0 h-px"

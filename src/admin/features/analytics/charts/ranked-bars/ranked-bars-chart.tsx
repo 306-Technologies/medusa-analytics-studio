@@ -24,7 +24,7 @@ export const RankedBarsChartView = ({
   }
 
   return (
-    <div ref={tip.ref} className="relative">
+    <div className="relative">
       <ul className="flex flex-col justify-between gap-y-4 py-1">
         {rows.map((row, index) => (
           <li

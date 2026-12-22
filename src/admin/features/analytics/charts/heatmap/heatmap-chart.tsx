@@ -37,7 +37,6 @@ export const HeatmapChartView = ({ result, column, height }: ChartProps) => {
 
   return (
     <div
-      ref={tip.ref}
       className="relative flex flex-col gap-y-2"
       style={{ minHeight: height }}
     >

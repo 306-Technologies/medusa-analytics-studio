@@ -1,32 +1,57 @@
-import { type MouseEvent, type ReactNode, useRef, useState } from "react"
+import {
+  type MouseEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react"
+import { createPortal } from "react-dom"
 
 import { TooltipCard, type TooltipRow } from "./chart-tooltip"
+import { tipPosition } from "./tip-position"
 
 export type Tip = { label?: ReactNode; rows: TooltipRow[] }
 
-type Shown = Tip & { x: number; y: number; width: number }
+type Shown = Tip & { x: number; y: number }
 
-const EDGE = 90
+/** Drawn on the page body, because chart cards clip whatever leaves them. */
+const TipLayer = ({ label, rows, x, y }: Shown) => {
+  const ref = useRef<HTMLDivElement>(null)
+
+  // Placed before paint, once the tooltip's own size is known.
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) {
+      return
+    }
+    const { left, top } = tipPosition(
+      { x, y },
+      { width: element.offsetWidth, height: element.offsetHeight },
+      {
+        width: document.documentElement.clientWidth,
+        height: document.documentElement.clientHeight,
+      }
+    )
+    element.style.transform = `translate(${left}px, ${top}px)`
+  }, [label, rows, x, y])
+
+  return createPortal(
+    <div ref={ref} className="pointer-events-none fixed left-0 top-0 z-50">
+      <TooltipCard label={label} rows={rows} />
+    </div>,
+    document.body
+  )
+}
 
 export const useHoverTip = () => {
-  const ref = useRef<HTMLDivElement>(null)
   const [shown, setShown] = useState<Shown | null>(null)
 
   const bind = (
     tip: Tip,
     also?: { enter?: () => void; leave?: () => void }
   ) => ({
-    onMouseMove: (event: MouseEvent) => {
-      const box = ref.current?.getBoundingClientRect()
-      if (box) {
-        setShown({
-          ...tip,
-          x: event.clientX - box.left,
-          y: event.clientY - box.top,
-          width: box.width,
-        })
-      }
-    },
+    onMouseMove: (event: MouseEvent) =>
+      setShown({ ...tip, x: event.clientX, y: event.clientY }),
     onMouseEnter: also?.enter,
     onMouseLeave: () => {
       setShown(null)
@@ -34,21 +59,7 @@ export const useHoverTip = () => {
     },
   })
 
-  const layer = shown ? (
-    <div
-      className="pointer-events-none absolute z-10"
-      style={{
-        left: Math.min(
-          Math.max(shown.x, EDGE),
-          Math.max(shown.width - EDGE, EDGE)
-        ),
-        top: shown.y,
-        transform: "translate(-50%, calc(-100% - 14px))",
-      }}
-    >
-      <TooltipCard label={shown.label} rows={shown.rows} />
-    </div>
-  ) : null
+  const layer = shown ? <TipLayer {...shown} /> : null
 
-  return { ref, bind, layer }
+  return { bind, layer }
 }
