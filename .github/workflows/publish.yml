@@ -32,4 +32,11 @@ jobs:
       # Trusted publishing (OIDC, no stored token) needs npm 11.5.1 or newer.
       - run: npm install -g npm@latest
 
-      - run: npm publish --provenance --access public
+      # A prerelease (0.3.0-beta.1) goes out as "beta", so normal installs stay on "latest".
+      - name: Publish
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) tag=beta ;;
+            *) tag=latest ;;
+          esac
+          npm publish --provenance --access public --tag "$tag"
