@@ -6,6 +6,8 @@ the version follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Added
 
 - CSV export. **Export** on a report, in the reports list and on dashboard
@@ -129,7 +131,8 @@ First release.
 - A failed reporting-role setup logs only the Postgres error code, never the
   statement that carries the SCRAM verifier.
 
-[Unreleased]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.4...v0.3.0
 [0.2.4]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/306-Technologies/medusa-analytics-studio/compare/v0.2.1...v0.2.2
